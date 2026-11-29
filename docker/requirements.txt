@@ -1,0 +1,7 @@
+# Modules Python de Malinois et du moteur de visite
+requests>=2.32.4
+curl_cffi>=0.7
+pyotp>=2.9
+pillow>=11.0
+PySocks>=1.7.1
+supervisor>=4.2.5

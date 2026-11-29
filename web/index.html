@@ -1,0 +1,278 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MALINOIS</title>
+<link rel="icon" type="image/png" href="/malinois-icon.png?v=208">
+<link rel="apple-touch-icon" href="/malinois-apple.png?v=208">
+<style>
+:root {
+    --bg:     #f8f6f1;
+    --border: #e2ddd6;
+    --text:   #1a1a1a;
+    --dim:    #6b6560;
+    --ok:     #e0892b;
+    --ko:     #c0392b;
+    --good:   #15803d;
+    --alert:  #b07d2a;
+    --row-ko-bg: #fbeeec;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: -apple-system, "Helvetica Neue", Arial, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    font-size: 16px;
+    line-height: 1.5;
+    padding: 24px clamp(16px, 4vw, 48px);
+  }
+
+  header {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 20px;
+    padding-bottom: 14px;
+    border-bottom: 2px solid var(--text);
+  }
+
+  header h1 {
+    font-size: 15px;
+    font-weight: 700;
+    letter-spacing: 0.22em;
+    text-transform: uppercase;
+  }
+
+  table {
+    width: 100%;
+    border-collapse: separate;
+    border-spacing: 0;
+  }
+
+  /* Largeurs adaptatives : la colonne Site prend ce qu'il faut, les
+     colonnes numeriques s'ajustent a leur contenu (white-space:nowrap). */
+  th {
+    text-align: right;
+    color: var(--dim);
+    font-weight: 600;
+    font-size: 12px;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    padding: 0 0 10px 18px;
+    border-bottom: 1px solid var(--border);
+    white-space: nowrap;
+  }
+
+  th.left { text-align: left; padding-left: 0; }
+
+  td {
+    padding: 10px 0 10px 18px;
+    background: var(--row, transparent);
+    background-clip: padding-box;
+    border-bottom: 1px solid var(--border);
+    vertical-align: middle;
+    text-align: right;
+    white-space: nowrap;
+    color: var(--dim);
+    font-size: 15px;
+    font-variant-numeric: tabular-nums;
+  }
+
+  td.left { text-align: left; padding-left: 0; }
+  td.na   { color: #c9c3bb; }
+
+  tr:last-child td { border-bottom: none; }
+  tbody tr:hover td { background: var(--row-hover, #e6dcc8); }
+  td:first-child, th:first-child { border-left: 5px solid transparent; }
+  td:last-child,  th:last-child  { border-right: 5px solid transparent; }
+  tbody tr:hover td:first-child { border-top-left-radius: 9px; border-bottom-left-radius: 9px; }
+  tbody tr:hover td:last-child  { border-top-right-radius: 9px; border-bottom-right-radius: 9px; }
+
+  /* Ligne en echec */
+  tr.row-ko td { background: var(--row-ko-bg); color: var(--ko); }
+  tr.row-ko:hover td { background: #f3d9d3; }
+
+  /* Ligne desactivee (site enabled:false) */
+  tr.row-disabled td { color: #b3ada4; }
+  tr.row-disabled:hover td { background: var(--row-hover, #e6dcc8); }
+  tr.row-disabled a { color: #b3ada4; }
+  .dot-off { background: #c9c3bb; }
+  .off-info { font-size: 13px; font-weight: 500; font-style: italic; }
+
+  .site-name {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+  }
+
+  .favicon {
+    width: 18px;
+    height: 18px;
+    flex-shrink: 0;
+    object-fit: contain;
+    border-radius: 3px;
+  }
+
+  .dot {
+    display: inline-block;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    flex-shrink: 0;
+  }
+  .dot-ok    { background: var(--ok); }
+  .dot-ko    { background: var(--ko); }
+  .dot-alert { background: var(--alert); }
+
+  a { color: var(--text); text-decoration: none; font-weight: 500; }
+  a:hover { text-decoration: underline; }
+  tr.row-ko a { color: var(--ko); }
+
+  /* Icone MP juste apres le nom, clignotante */
+  .mp-flag {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    background: var(--alert);
+    color: #fff;
+    font-size: 11px;
+    font-weight: 700;
+    padding: 2px 7px;
+    border-radius: 3px;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    flex-shrink: 0;
+    animation: mp-blink 1.1s ease-in-out infinite;
+  }
+  @keyframes mp-blink {
+    0%, 100% { opacity: 1; }
+    50%      { opacity: 0.35; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .mp-flag { animation: none; }
+  }
+
+  /* v154 : pastille discrete « auth par cookies de session ». Elle sert surtout d'ancre a
+     l'info-bulle (mode d'auth + date du dernier import) ; en session expiree elle passe en
+     pleine opacite pour signaler qu'un reimport est attendu. Volontairement SANS clignotement
+     (contrairement a .mp-flag) : c'est une information d'etat, pas une alerte. */
+  .ck-flag { display: inline-flex; align-items: center; font-size: 12px; opacity: .45;
+             flex-shrink: 0; cursor: help; }
+  .ck-flag.expired { opacity: 1; }
+
+  .ko-info {
+    font-size: 13px;
+    font-weight: 500;
+    font-style: italic;
+  }
+
+  #error {
+    color: var(--ko);
+    padding: 40px 0;
+    text-align: center;
+    font-size: 15px;
+  }
+
+  /* Responsive : sous 640px on masque les colonnes secondaires
+     (Download, Bonus, En Seed, Autres) — on garde Site / Upload / Ratio / MP */
+  @media (max-width: 640px) {
+    body { padding: 16px 10px; font-size: 14px; }
+    th.col-secondary, td.col-secondary { display: none; }
+    th, td { padding-left: 8px; font-size: 13px; }
+    th { font-size: 11px; letter-spacing: 0.06em; }
+    .favicon { width: 16px; height: 16px; }
+    .site-name { gap: 6px; }
+    .mp-flag { font-size: 10px; padding: 1px 5px; }
+    /* La colonne Site ne doit pas pousser Ratio hors cadre */
+    td.left, th.left { white-space: normal; }
+  }
+
+  /* --- En-tete personnalise (logo + nom) --- */
+  header { align-items: flex-start; }
+  .brand { display:flex; flex-direction:column; align-items:flex-start; gap:7px; cursor:pointer; }
+  #dash-logo { width:78px; height:78px; object-fit:contain; background:transparent; border:0; display:block; }
+  .brand-name { font-size:16px; font-weight:700; letter-spacing:0.22em; text-transform:uppercase; color:var(--text); }
+  .brand-updated { font-size:11px; font-weight:400; letter-spacing:normal; text-transform:none; color:var(--dim); min-height:14px; margin-top:1px; }
+  .head-right { display:flex; flex-direction:column; align-items:flex-end; gap:10px; }
+  .head-ver { font-size:11px; letter-spacing:.04em; opacity:.55; font-variant-numeric:tabular-nums; align-self:center; text-align:center; padding-top:10px; }
+  .av-tools { display:flex; gap:8px; }
+  @media (max-width:600px){ .brand-name{font-size:14px;letter-spacing:.16em;} #dash-logo{width:60px;height:60px;} }
+
+</style>
+<style id="mll-style">
+  /* v167 : ecran de chargement (public : aucune donnee, seulement le logo en filigrane). addsite.js le retire
+     quand reglages, sites, historique, integrations et notifications sont lus. */
+  @font-face{font-family:'Space Grotesk';font-style:normal;font-weight:300 700;font-display:swap;src:url(/fonts/space-grotesk-latin-wght-normal.woff2) format('woff2')}
+  #ml-loader{position:fixed;inset:0;z-index:9000;display:flex;align-items:center;justify-content:center;background:#EDE7DA;color:#1D160C;
+    font-family:'Space Grotesk',system-ui,sans-serif;transition:opacity .45s ease}
+  html{--mll-acc:#7C500A} html.mll-dark{--mll-acc:#C98A2B}
+  html.mll-dark #ml-loader{background:#0E0C09;color:#EDE4D3}
+  #ml-loader .mll-fil{position:absolute;left:50%;top:50%;height:min(80vh,640px);width:auto;transform:translate(-50%,-50%);opacity:.13;pointer-events:none;user-select:none}
+  html.mll-dark #ml-loader .mll-fil{opacity:.1}
+  .mll-box{position:relative;display:flex;flex-direction:column;align-items:center;gap:14px;width:min(320px,80vw);margin-top:min(46vh,360px)}
+  .mll-word{font-weight:700;font-size:20px;letter-spacing:.32em;padding-left:.32em}
+  .mll-bar{width:100%;height:4px;border-radius:2px;background:rgba(127,110,80,.25);overflow:hidden}
+  .mll-bar span{display:block;height:100%;width:30%;border-radius:2px;background:var(--mll-acc);animation:mll-ind 1.2s ease-in-out infinite}
+  #ml-loader.mll-prog .mll-bar span{animation:none;transition:width .35s ease}
+  @keyframes mll-ind{0%{transform:translateX(-110%)}100%{transform:translateX(340%)}}
+  .mll-step{font-family:system-ui,sans-serif;font-size:13px;opacity:.75;min-height:18px;text-align:center;letter-spacing:normal}
+  #ml-loader.mll-done{opacity:0;pointer-events:none}
+  @media (prefers-reduced-motion: reduce){.mll-bar span{animation:none!important;width:100%;opacity:.55}#ml-loader{transition:none}}
+</style>
+<script>
+(function(){
+  try{
+    var u = JSON.parse(localStorage.getItem("malinois-ui") || "null") || {}, t = u.theme;
+    var dark = t==="sombre" || (t==="systeme" && window.matchMedia && matchMedia("(prefers-color-scheme: dark)").matches);
+    if(dark) document.documentElement.classList.add("mll-dark");
+    var acc = {ambre:["#7C500A","#C98A2B"], indigo:["#2B3A67","#7B8BCB"], foret:["#1E5C46","#4C9A78"], bordeaux:["#7A2E3A","#C07A86"]}[u.accent];
+    if(acc) document.documentElement.style.setProperty("--mll-acc", acc[dark ? 1 : 0]);
+  }catch(e){}
+  // Garde-fou : si l'application ne demarre pas (connexion requise, erreur), on ne laisse pas l'ecran en place.
+  setTimeout(function(){ if(!window.__mlBoot){ var l = document.getElementById("ml-loader"); if(l) l.parentNode.removeChild(l); } }, 25000);
+})();
+</script>
+</head>
+<body>
+<div id="ml-loader" role="status" aria-live="polite" aria-label="Chargement de Malinois">
+  <img class="mll-fil" src="/malinois-filigrane.webp" alt="">
+  <div class="mll-box"><span class="mll-word">MALINOIS</span><div class="mll-bar"><span></span></div><span class="mll-step" id="mll-step">Connexion…</span></div>
+</div>
+<header>
+  <div class="brand" id="brand" title="Actualiser">
+    <img id="dash-logo" alt="" style="display:none">
+    <span class="brand-name" id="dash-title">MALINOIS</span>
+    <span class="brand-updated" id="updated"></span>
+  </div>
+  <div class="head-right">
+    <div class="av-tools" id="tools-slot"></div>
+    <span class="head-ver" id="app-ver"></span>
+  </div>
+</header>
+<div id="content">
+<table>
+  <thead>
+    <tr>
+      <th class="left" data-col="name">Site</th>
+      <th data-col="upload">Upload</th>
+      <th class="col-secondary" data-col="download">Download</th>
+      <th data-col="ratio">Ratio</th>
+      <th class="col-secondary" data-col="bonus">Bonus / Points</th>
+      <th class="col-secondary" data-col="seed">En Seed</th>
+      <th data-col="rang">Rang</th>
+      <th class="col-secondary" data-col="autres">Autres</th>
+      <th class="col-secondary" data-col="date">Dernière connexion</th>
+      <th>Actions</th>
+    </tr>
+  </thead>
+  <tbody id="tbody"></tbody>
+</table>
+</div>
+<script src="/login.js?v=116"></script>
+</body>
+</html>

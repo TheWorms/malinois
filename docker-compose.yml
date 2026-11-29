@@ -1,0 +1,40 @@
+# Malinois
+#   docker compose up -d --build                      le tableau de bord, sur http://<votre-machine>:8080
+#   docker compose --profile solveur up -d --build    avec le solveur Cloudflare (Byparr)
+
+services:
+  malinois:
+    build:
+      context: .
+      args:
+        INSTALL_PLAYWRIGHT: "0"   # "1" : navigateur invisible (Firefox), environ 700 Mo de plus
+        # PYTHON_IMAGE: mirror.gcr.io/library/python:3.12-slim-bookworm   # si Docker Hub répond « 429 »
+    image: malinois:local
+    container_name: malinois
+    restart: unless-stopped
+    ports:
+      - "8080:80"
+      # - "8443:443"   # HTTPS géré par Malinois (Configuration › Sécurité)
+    environment:
+      TZ: Europe/Paris
+      # Réseaux autorisés à ouvrir le tableau de bord, séparés par des espaces
+      MAL_LAN_CIDR: "10.0.0.0/8 172.16.0.0/12 192.168.0.0/16 127.0.0.0/8"
+    volumes:
+      - malinois-data:/opt/tracker-autovisit/data
+      - malinois-web:/var/www/autovisit
+
+  # Solveur Cloudflare, facultatif. Il partage le réseau de Malinois : il y répond sur 127.0.0.1:8191,
+  # l'adresse qu'utilise l'option « Solveur Cloudflare » des sites. Pour FlareSolverr à la place :
+  # image: ghcr.io/flaresolverr/flaresolverr:latest
+  solveur:
+    image: ghcr.io/thephaseless/byparr:latest
+    profiles: ["solveur"]
+    container_name: malinois-solveur
+    restart: unless-stopped
+    network_mode: "service:malinois"
+    depends_on:
+      - malinois
+
+volumes:
+  malinois-data:
+  malinois-web:
