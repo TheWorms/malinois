@@ -27,9 +27,12 @@ echo "3. HTTPS dans le conteneur (certificat auto-signé, puis retour en HTTP)"
 H="Origin: http://127.0.0.1:$P"
 r=$(curl -s -H "$H" -H "Content-Type: application/json" -d '{"cn":"malinois.essai","san":"malinois.essai"}' "http://127.0.0.1:$P/tls/selfsigned"); echo "$r" | grep -q '"ok": *true' && ok "certificat auto-signé créé" || ko "auto-signé : $r"
 r=$(curl -s -H "$H" -H "Content-Type: application/json" -d '{}' "http://127.0.0.1:$P/tls/enable"); echo "$r" | grep -q '"ok": *true' && ok "HTTPS activé (nginx rechargé)" || ko "activation : $r"
+attendre(){ i=0; while [ $i -lt 15 ] && ! eval "$1"; do i=$((i+1)); sleep 1; done; }   # nginx recharge en douceur : l'ancienne configuration répond encore un instant
+attendre '[ "$(docker exec $C curl -sk -o /dev/null -w "%{http_code}" https://127.0.0.1/)" = 200 ]'
 c=$(docker exec $C curl -sk -o /dev/null -w '%{http_code}' https://127.0.0.1/); [ "$c" = 200 ] && ok "HTTPS répond dans le conteneur" || ko "HTTPS : $c"
 r=$(docker exec $C curl -sk -H "Origin: https://127.0.0.1" -H "Content-Type: application/json" -d '{}' https://127.0.0.1/tls/disable); echo "$r" | grep -q '"ok": *true' && ok "HTTPS désactivé" || ko "désactivation : $r"
 docker exec $C sh -c 'rm -rf /opt/tracker-autovisit/data/tls /opt/tracker-autovisit/data/tls.json'
+attendre 'curl -s "http://127.0.0.1:$P/tls/status" | grep -q letsencrypt'
 r=$(curl -s "http://127.0.0.1:$P/tls/status"); echo "$r" | grep -q '"letsencrypt": *false' && echo "$r" | grep -q '"ct_ip": *""' && ok "Let's Encrypt masqué, adresse donnée par le navigateur" || ko "tls/status : $r"
 echo "4. redémarrage, puis conteneur recréé"
 docker restart $C >/dev/null; sante && docker exec $C crontab -l | grep -q json-output && ok "redémarré : sain, collecte gardée" || ko "redémarrage"
