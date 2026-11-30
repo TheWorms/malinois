@@ -10,6 +10,10 @@
 </p>
 
 <p align="center">
+  <a href="https://github.com/TheWorms/malinois/actions/workflows/construction.yml"><img src="https://github.com/TheWorms/malinois/actions/workflows/construction.yml/badge.svg" alt="Construction"></a>
+</p>
+
+<p align="center">
   <a href="../../wiki">Documentation (wiki)</a> ·
   <a href="../../wiki/Installation">Installation</a> ·
   <a href="../../wiki/FAQ">FAQ</a>

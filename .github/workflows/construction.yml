@@ -1,0 +1,36 @@
+# Construit l'image et vérifie un vrai conteneur : à chaque push, et chaque lundi (nouvelle base Python/Debian,
+# moteur de visite toujours téléchargeable, correctifs toujours applicables). Rien n'est publié.
+name: Construction
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  schedule:
+    - cron: "17 4 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  image:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Construire l'image (base Python/Debian la plus récente)
+        # le miroir de Google évite les refus de Docker Hub (erreur 429) : c'est la même image officielle
+        run: docker compose build --pull --build-arg PYTHON_IMAGE=mirror.gcr.io/library/python:3.12-slim-bookworm
+
+      - name: Démarrer le conteneur et le vérifier
+        run: sh .github/verifier-conteneur.sh 8080
+
+      - name: Journal du conteneur
+        if: failure()
+        run: docker logs malinois || true
+
+      - name: Tout retirer
+        if: always()
+        run: docker compose down -v || true
