@@ -182,7 +182,7 @@
   // modale & contrôles en thème CLAIR quand le dashboard est clair
 
 
-  var MALINOIS_VER="232";          // numéro de build interne (incrémenté à chaque livraison)
+  var MALINOIS_VER="233";          // numéro de build interne (incrémenté à chaque livraison)
   var APP_VERSION=(parseInt(MALINOIS_VER,10)/100).toFixed(2);  // version affichée = build/100 (ex. 102 -> 1.02)
   var alertsCfg=null;             // dernière config alertes connue (pour notifs navigateur)
   var _brPrevFailed=null;         // mémoire des sites en échec (notifs navigateur, anti-spam côté client)
@@ -5004,6 +5004,18 @@
   }
 
   /* Textes qui précèdent l'élément (étiquette probable : « Upload », « Ratio : »…), du plus proche au plus loin. */
+  /* v233 : le premier texte qui suit l'élément choisi, s'il peut servir d'étiquette (des lettres, aucun chiffre) */
+  function mlpLabelAfter(elt){
+    var doc = elt.ownerDocument, w = doc.createTreeWalker(doc.body, NodeFilter.SHOW_TEXT), t, past = false;
+    while((t = w.nextNode())){
+      if(elt.contains(t)){ past = true; continue; }
+      var pe = t.parentElement; if(!past || (pe && /^(STYLE|SCRIPT|TEMPLATE)$/.test(pe.tagName))) continue;
+      var v = mlpNorm(t.nodeValue); if(!v) continue;
+      return /[A-Za-zÀ-ÿ]/.test(v) && !/\d/.test(v) && v.length <= 60 ? v : "";
+    }
+    return "";
+  }
+  function mlpFlexE(s){ return mlpEsc(s).replace(/\s+/g, "(?:\\s|&nbsp;|&#160;)+").replace(/[À-ÿ]/g, function(c){ return "(?:"+c+"|&#?\\w+;)"; }); }
   function mlpLabels(elt){
     var doc = elt.ownerDocument, w = doc.createTreeWalker(doc.body, NodeFilter.SHOW_TEXT), t, before = [];
     while((t = w.nextNode())){ if(elt.contains(t)) break; var v = mlpNorm(t.nodeValue); if(v && /[A-Za-zÀ-ÿ]/.test(v)) before.push(v.length > 40 ? v.slice(-40).replace(/^\S*\s/, "") : v); }
@@ -5093,6 +5105,10 @@
     var labs = mlpLabels(elt).filter(function(l){ return !/\d/.test(l); });
     labs.forEach(function(l){ cands.push(">\\s*"+mlpFlex(l)+"\\s*[:：]?\\s*"+CLOSE+"\\s*(?:<[^>]+>\\s*)*"+VAL+"\\s*<"); });
     labs.forEach(function(l){ cands.push(">\\s*"+mlpFlex(l)+"\\s*[:：]?\\s*(?:<[^>]+>\\s*)+"+VAL+"\\s*<"); });
+    // v233 : étiquette écrite sous la valeur (« 135 » puis « Torrents partagés ») : le texte qui suit, séparé de la valeur par
+    // des balises seulement ; ses accents et ses espaces peuvent être écrits en entités dans la page brute (&eacute;, &nbsp;)
+    var aft = mlpLabelAfter(elt);
+    if(aft) cands.push(">\\s*"+VAL+"\\s*(?:<[^>]+>\\s*){1,8}"+mlpFlexE(aft)+"\\s*[:：]?\\s*<");
     mlpAttrAnchors(elt, "out").forEach(function(a){ cands.push(a+"[^>]*>\\s*(?:<[^>]+>\\s*)*"+VAL+"\\s*<"); });   // v223 : icône voisine
     labs.forEach(function(l){ cands.push(mlpFlex(l)+"[\\s\\S]{0,300}?>\\s*"+VAL+"\\s*<"); });
     for(var e = elt, i = 0; e && e.tagName && e.tagName!=="BODY" && i < 3; e = e.parentElement, i++){
